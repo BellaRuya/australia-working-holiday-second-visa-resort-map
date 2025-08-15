@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>호주 세컨 비자 리조트 지도</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .collapsible-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease-out;
+    }
+    .collapsible-content.is-expanded {
+      max-height: 1000px; /* 충분히 큰 값으로 설정 */
+      transition: max-height 0.5s ease-in;
+    }
+    /* 지도의 마커 애니메이션 */
+    .map-marker {
+      animation: pulse-border 1.5s infinite;
+    }
+    .map-marker.is-selected {
+      animation: none;
+    }
+    @keyframes pulse-border {
+      0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
+      70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+    }
+  </style>
+</head>
+<body class="bg-gray-100 p-4 sm:p-8">
+
+  <div class="max-w-7xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col lg:flex-row">
+    <!-- 왼쪽 패널: 지도 컨테이너 -->
+    <div id="map-container" class="relative w-full lg:w-3/5 p-4 bg-gray-50 flex items-center justify-center rounded-l-3xl">
+      <img
+        src="https://placehold.co/1000x700/E0F2F7/4A5568?text=Australia+Map+Placeholder"
+        alt="호주 지도"
+        class="w-full h-auto rounded-xl shadow-inner"
+      />
+    </div>
+
+    <!-- 오른쪽 패널: 상세 정보 및 목록 -->
+    <div class="w-full lg:w-2/5 p-8 flex flex-col space-y-6">
+
+      <h1 class="text-4xl font-extrabold text-gray-900 mb-2">
+        세컨 비자 리조트 지도
+      </h1>
+      <p class="text-lg text-gray-600 mb-4">
+        호주 세컨 비자 인정 지역의 리조트 위치와 상세 정보를 확인하세요.
+      </p>
+
+      <!-- 설명창 (상단으로 이동) -->
+      <div id="resort-details-container" class="p-6 bg-white rounded-2xl shadow-xl border border-gray-200 hidden">
+        <img id="resort-details-image" src="" alt="리조트 사진" class="w-full h-48 object-cover rounded-xl mb-4" onerror="this.onerror=null;this.src='https://placehold.co/600x200/cccccc/333333?text=Image+Not+Found'">
+        <h3 id="resort-details-name" class="text-2xl font-bold text-gray-800 mb-2"></h3>
+        <p class="text-gray-600">
+          <span class="font-semibold text-gray-700">위치:</span> <span id="resort-details-location"></span>
+        </p>
+        <div class="mt-2">
+          <span class="font-semibold text-gray-700">특징:</span>
+          <ul id="resort-details-features" class="list-disc list-inside text-gray-600 mt-1"></ul>
+        </div>
+      </div>
+
+      <!-- 리조트 목록 (접기/펴기 기능 추가) -->
+      <div class="bg-white rounded-2xl shadow-xl border border-gray-200">
+        <button id="toggle-list-btn" class="w-full text-left p-6 flex justify-between items-center text-2xl font-bold text-gray-800 focus:outline-none">
+          <span>리조트 목록</span>
+          <i id="toggle-icon" class="fas fa-chevron-down transform transition-transform duration-300"></i>
+        </button>
+        <div id="resort-list-collapsible" class="collapsible-content">
+          <ul id="resort-list" class="space-y-3 p-6 pt-0">
+            <!-- 리조트 목록 항목이 여기에 삽입됩니다 -->
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const resorts = [
+        {
+          id: 'hamilton',
+          name: '해밀턴 아일랜드',
+          location: '퀸즐랜드, 휘트선데이 제도',
+          image: 'https://placehold.co/600x200/10B981/ffffff?text=Hamilton+Island',
+          features: ['다양한 호텔과 리조트', '유명 관광지', '많은 일자리'],
+          coords: { lat: -20.35, lng: 148.96 }
+        },
+        {
+          id: 'hayman',
+          name: '헤이먼 아일랜드',
+          location: '퀸즐랜드, 휘트선데이 제도',
+          image: 'https://placehold.co/600x200/F59E0B/ffffff?text=Hayman+Island',
+          features: ['럭셔리 리조트', '고급스러운 숙소', '조용하고 한적함'],
+          coords: { lat: -20.05, lng: 148.88 }
+        },
+        {
+          id: 'daydream',
+          name: '데이 드림 아일랜드',
+          location: '퀸즐랜드, 휘트선데이 제도',
+          image: 'https://placehold.co/600x200/EF4444/ffffff?text=Daydream+Island',
+          features: ['리조트 & 리빙 리프', '해양 액티비티', '자연 친화적'],
+          coords: { lat: -20.26, lng: 148.81 }
+        },
+        {
+          id: 'palm_cove',
+          name: '팜 코브',
+          location: '퀸즐랜드, 케언즈 외곽',
+          image: 'https://placehold.co/600x200/3B82F6/ffffff?text=Palm+Cove',
+          features: ['케언즈 북부 해변', '고급 부티크 호텔', '휴양에 적합'],
+          coords: { lat: -16.74, lng: 145.67 }
+        },
+        {
+          id: 'port_douglas',
+          name: '포트 더글러스',
+          location: '퀸즐랜드, 케언즈 외곽',
+          image: 'https://placehold.co/600x200/6366F1/ffffff?text=Port+Douglas',
+          features: ['그레이트 배리어 리프 관문', '관광 도시', '다양한 일자리'],
+          coords: { lat: -16.48, lng: 145.46 }
+        },
+        {
+          id: 'broome',
+          name: '브룸',
+          location: '서호주',
+          image: 'https://placehold.co/600x200/EC4899/ffffff?text=Broome',
+          features: ['아웃백 해변 도시', 'Cable Beach', '진주 산업 관련 일'],
+          coords: { lat: -17.96, lng: 122.23 }
+        },
+        {
+          id: 'uluru',
+          name: '울룰루',
+          location: '노던 테리토리',
+          image: 'https://placehold.co/600x200/94A3B8/ffffff?text=Uluru',
+          features: ['에어즈 록 리조트 단지', '투어 가이드 일자리', '사막 기후'],
+          coords: { lat: -25.34, lng: 131.03 }
+        },
+        {
+          id: 'freycinet',
+          name: '프레이시넷',
+          location: '태즈메이니아',
+          image: 'https://placehold.co/600x200/FBBF24/ffffff?text=Freycinet+National+Park',
+          features: ['국립공원 인근 리조트', '자연경관이 아름다움', '조용한 환경'],
+          coords: { lat: -42.14, lng: 148.29 }
+        },
+        {
+          id: 'kangaroo_island',
+          name: '캥거루 아일랜드',
+          location: '남호주',
+          image: 'https://placehold.co/600x200/06B6D4/ffffff?text=Kangaroo+Island',
+          features: ['독특한 야생동물', '고급 리조트', '자연 보호 구역'],
+          coords: { lat: -35.80, lng: 137.28 }
+        },
+      ];
+
+      // DOM 요소 가져오기
+      const mapContainer = document.getElementById('map-container');
+      const resortListCollapsible = document.getElementById('resort-list-collapsible');
+      const resortListUl = document.getElementById('resort-list');
+      const toggleListBtn = document.getElementById('toggle-list-btn');
+      const toggleIcon = document.getElementById('toggle-icon');
+      const detailsContainer = document.getElementById('resort-details-container');
+      const detailsImage = document.getElementById('resort-details-image');
+      const detailsName = document.getElementById('resort-details-name');
+      const detailsLocation = document.getElementById('resort-details-location');
+      const detailsFeaturesUl = document.getElementById('resort-details-features');
+
+      let selectedResortId = null;
+
+      // 지도의 마커를 렌더링하는 함수
+      const renderMarkers = () => {
+        // 기존 마커 삭제
+        mapContainer.querySelectorAll('.map-marker-container').forEach(el => el.remove());
+
+        // 마커 재렌더링
+        resorts.forEach(resort => {
+          // 지도의 좌표를 CSS 위치(%)로 변환
+          const latRange = 35; // 위도 범위: -10 ~ -45
+          const lngRange = 50; // 경도 범위: 115 ~ 165
+          const topOffset = 10;
+          const leftOffset = 115;
+          const top = (((resort.coords.lat * -1) - topOffset) / latRange) * 100;
+          const left = ((resort.coords.lng - leftOffset) / lngRange) * 100;
+
+          const markerContainer = document.createElement('div');
+          markerContainer.className = `map-marker-container absolute cursor-pointer transform -translate-x-1/2 -translate-y-1/2 z-10 hover:z-20 group
+                                       ${selectedResortId === resort.id ? 'is-selected' : ''}`;
+          markerContainer.style.top = `${top}%`;
+          markerContainer.style.left = `${left}%`;
+          markerContainer.dataset.id = resort.id;
+
+          const marker = document.createElement('div');
+          marker.className = `map-marker w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-md transition-all duration-300
+                              ${selectedResortId === resort.id ? 'bg-red-600 scale-125' : 'bg-blue-500 scale-100'}`;
+          marker.textContent = resort.name[0]; // 리조트 이름의 첫 글자
+          
+          markerContainer.appendChild(marker);
+
+          // 마커에 툴팁 추가
+          const tooltip = document.createElement('span');
+          tooltip.className = "absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-hover:transition-opacity group-hover:duration-300";
+          tooltip.textContent = resort.name;
+          markerContainer.appendChild(tooltip);
+
+          // 마커 클릭 이벤트
+          markerContainer.addEventListener('click', () => {
+            selectResort(resort);
+          });
+          mapContainer.appendChild(markerContainer);
+        });
+      };
+
+      // 리조트 목록을 렌더링하는 함수
+      const renderList = () => {
+        // 기존 목록 삭제
+        resortListUl.innerHTML = '';
+        
+        // 목록 재렌더링
+        resorts.forEach(resort => {
+          const listItem = document.createElement('li');
+          listItem.className = `p-4 rounded-xl cursor-pointer transition-all duration-200
+                                ${selectedResortId === resort.id ? 'bg-indigo-100 border-indigo-500 border-l-4' : 'bg-gray-50 hover:bg-gray-100 border-transparent border-l-4'}`;
+          listItem.dataset.id = resort.id;
+
+          listItem.innerHTML = `
+            <h3 class="font-semibold text-lg ${selectedResortId === resort.id ? 'text-indigo-800' : 'text-gray-800'}">
+              ${resort.name}
+            </h3>
+            <p class="text-sm text-gray-500">${resort.location}</p>
+          `;
+          listItem.addEventListener('click', () => {
+            selectResort(resort);
+          });
+          resortListUl.appendChild(listItem);
+        });
+      };
+
+      // UI 상태를 업데이트하는 함수
+      const updateUI = () => {
+        renderMarkers();
+        renderList();
+        
+        if (selectedResortId) {
+          const selectedResort = resorts.find(r => r.id === selectedResortId);
+          detailsImage.src = selectedResort.image;
+          detailsName.textContent = selectedResort.name;
+          detailsLocation.textContent = selectedResort.location;
+          
+          detailsFeaturesUl.innerHTML = '';
+          selectedResort.features.forEach(feature => {
+            const li = document.createElement('li');
+            li.textContent = feature;
+            detailsFeaturesUl.appendChild(li);
+          });
+          
+          detailsContainer.classList.remove('hidden');
+        } else {
+          detailsContainer.classList.add('hidden');
+        }
+      };
+
+      // 리조트 선택 함수
+      const selectResort = (resort) => {
+        selectedResortId = resort.id;
+        updateUI();
+      };
+      
+      // 목록 접기/펴기 토글 기능
+      toggleListBtn.addEventListener('click', () => {
+        resortListCollapsible.classList.toggle('is-expanded');
+        toggleIcon.classList.toggle('fa-chevron-down');
+        toggleIcon.classList.toggle('fa-chevron-up');
+      });
+
+      // 초기 UI 렌더링
+      updateUI();
+    });
+  </script>
+
+</body>
+</html>
